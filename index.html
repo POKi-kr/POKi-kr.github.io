@@ -266,6 +266,13 @@ function upd(){var h=$("kc");if(!h)return;h.style.cssText="display:block";h.text
   h.appendChild(hrow("들은 단어 "+Object.keys(heardW).length+"개 · 파랑 체크",function(){stop();heard=0;loadVoices();Object.keys(heardW).forEach(function(k){delete heardW[k]});saveH();syncList();rebuild();upd();},"#2a7de1"));
   h.appendChild(hrow("들은 표시 "+Object.keys(playedW).length+"개 · 진한 초록 배경",function(){Object.keys(playedW).forEach(function(k){delete playedW[k]});saveP();syncList();upd();},"#166534"));}
 function resort(){stop();idx=0;rebuild();}
+function listMark(fn){var was=auto,cur=order[idx];fn();saveK();saveH();
+  order=ordIdx().filter(function(x){return !known[x]&&!heardW[x]});n=Math.min(lim,order.length);
+  if(pvI>=0){if(idx>=n)idx=0;upd();return;}
+  var np=order.indexOf(cur);
+  if(np>=0&&np<n){idx=np;show();}
+  else{idx=Math.min(idx,Math.max(0,n-1));rebuild();if(was&&n>0){skipAdv=false;loop();}}
+  upd();}
 function syncList(){var l=$("list");if(!l.childNodes.length)return;var vis=!l.hidden;l.innerHTML="";if(vis){l.hidden=true;$("lst").onclick();}}
 var sortMode="none",posSort=-1,scriptSort=0;
 function hira(s){return s.replace(/[\u30a1-\u30f6]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-96)});}
@@ -315,14 +322,14 @@ $("lst").onclick=function(){var l=$("list");
   if(!l.childNodes.length){var h=document.createElement("div");h.className="it";h.id="kc";l.appendChild(h);upd();sortBar(l);var c=0;ordIdx().forEach(function(i){var w=W[i];var d=document.createElement("div");d.className="it";
     var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!known[i];
     cb.style.cssText="width:22px;height:22px;vertical-align:middle;margin-right:10px;accent-color:#27ae60";
-    cb.onchange=function(){stop();if(cb.checked)known[i]=1;else delete known[i];saveK();rebuild();upd();};
+    cb.onchange=function(){listMark(function(){if(cb.checked)known[i]=1;else delete known[i];});};
     var sp=document.createElement("span");
     sp.textContent=(++c)+". "+w[0]+(w[1]!==w[0]?" ("+w[1]+")":"")+" — "+w[2];
     sp.onclick=function(){pv(i);window.scrollTo(0,0);};
     var pb=document.createElement("span");var pt=posOf(w);pb.className="pos "+posC(pt);pb.textContent=pt;
     var hb=document.createElement("input");hb.type="checkbox";hb.checked=!!heardW[i];hb.title="들은 단어";cb.title="외운 단어";
     hb.style.cssText="width:22px;height:22px;vertical-align:middle;margin-right:10px;accent-color:#2a7de1";
-    hb.onchange=function(){stop();if(hb.checked)heardW[i]=1;else delete heardW[i];saveH();rebuild();upd();};
+    hb.onchange=function(){listMark(function(){if(hb.checked)heardW[i]=1;else delete heardW[i];});};
     d.dataset.i=i;if(playedW[i])d.className="it pl";
     d.appendChild(cb);d.appendChild(hb);d.appendChild(sp);d.appendChild(pb);l.appendChild(d);});}
   l.hidden=false;$("lbox").style.display="flex";setIc(this,"x","목록 닫기");};
